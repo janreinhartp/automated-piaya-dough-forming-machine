@@ -13,6 +13,8 @@
 | R7 | Mixer motor | ON/OFF | Motor run command asserted | OFF |
 | R8 | Spare | Reserved | — | OFF |
 
+"Energized meaning" is the intended function. Which relay contact state energises each coil is **unverified** (OPEN_DECISIONS D3). Logical ON is sent as the module's `0x0100` open command, and safe idle is close-all `0x0800`.
+
 ### Interlocks (firmware)
 
 - R3 and R4 are **mutually exclusive**; never both ON.
@@ -31,6 +33,15 @@
 | R6 | 6 | `0x0006` | Conveyor |
 | R7 | 7 | `0x0007` | Mixer |
 | R8 | 8 | `0x0008` | Spare |
+
+### Digital inputs (FC03)
+
+| Input | Register | Use |
+|-------|----------|-----|
+| IN1 | `0x0081` | Dough laser (ends Press Advance when ready) |
+| IN2–IN8 | `0x0082`–`0x0088` | Spare |
+
+NPN opto inputs: `0` = off, `1` = on. Init writes `0x00FD = 0x0000` so inputs are **not** linked to relays. This is a write only; the firmware does not read it back (OPEN_DECISIONS D6). The datasheet summary says a factory reset restores self-locking.
 
 The relay HAL maps logical R1–R8 to channels 1–8. N4D8B08 FC06 data words are **Command (high byte) | Delay (low byte)**: `0x0100` opens a channel, `0x0200` closes it, and register `0x0000` with `0x0800` closes all. (Sending `0x0001`/`0x0002`/`0x0008` is invalid and the module returns no reply.)
 
@@ -89,6 +100,9 @@ Relay polarity is not configurable. Firmware uses the N4D8B08 protocol's explici
 | Contactor/VFD input wiring for R7/R6 | Mechanical/electrical design TBD |
 | Valve coil voltage (12/24 V) | Confirm per purchased valves |
 | E-stop power interrupt topology | Confirm which rails drop |
+| Relay coil polarity (close = energised or de-energised) | **Unverified.** Meter the contacts with coils disconnected (OPEN_DECISIONS D3) |
+| Dough laser (IN1) sensor type, wiring and polarity | **Unverified** (OPEN_DECISIONS D4) |
+| GPIO6 watchdog | Required by the design repo; not in this firmware (OPEN_DECISIONS D2) |
 
 ## Related
 

@@ -13,6 +13,13 @@ Validate documentation assumptions, then firmware stages after implementation ap
 | Relay HAL | Logical R1–R8 map to channels 1–8; press mutex rejects both-open; force_safe closes all |
 | Modbus framing | FC06 request/CRC; open `0x0100`; close `0x0200`; close-all register `0x0000` data `0x0800`; retry exhaustion |
 | Command queue | Recovery lock rejects Manual/Auto motion cmds |
+| Press return | Start Auto enters PRESS_RETURNING for `press_return_duration_ms`, then MIXING; boot press return skipped if N4D8B08 init fails |
+| Mixer during transfer | Mixer ON in DOOR_OPENING and DOUGH_TRANSFER; OFF in DOOR_CLOSING |
+| Dough laser | IN1 ready ends PRESS_ADVANCING before the timer; timer ends it if IN1 is never ready; IN1 read failure uses the timer and does not fault; `dough_sensor_active_high` inverts the logic |
+| Settings v4 | Old v2 or v3 blob loads defaults; `press_return_duration_ms` and `dough_sensor_active_high` range checks |
+| Link register | Init writes `0x00FD = 0x0000` (read-back test pending, OPEN_DECISIONS D6) |
+
+No host or on-target test programs exist in this repo yet. The rows above are the cases to write.
 
 ## 2. Hardware bring-up
 
@@ -52,6 +59,8 @@ Validate documentation assumptions, then firmware stages after implementation ap
 |------|---------------|
 | Stage A timings | Mixer/door match settings ± tick tolerance |
 | Stage B loop | Repeats until target; counter correct |
+| Dough laser bench check | Known beam state on IN1 reads as expected; `dough_sensor_active_high` set to match; press advance ends early when dough-ready, and at the timer otherwise |
+| Press return | Press REV for `press_return_duration_ms` at boot and at Start Auto; outputs safe afterwards |
 | Press pulse | R3 duration match; R4 stays OFF during advance |
 | Pause | Motors off per policy; Resume continues |
 | Stop | Immediate safe outputs; no resume without new Start |

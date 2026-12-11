@@ -35,6 +35,7 @@ main/
     settings.c/.h          # NVS settings
     history.c/.h           # Production history
     safety.c/.h            # Recovery lock, fault helpers
+    sensors.c/.h           # IN1 dough laser read (N4D8B08 input)
     machine_types.h        # Shared enums/structs
   hmi/
     hmi_init.c/.h
@@ -57,6 +58,7 @@ main/
 | `main.c` | NVS, touch, LCD, LVGL, RS485/N4D8B08 safe init, start `machine_task`, `hmi_init` |
 | `n4d8b08` | UART RS485 init; Modbus RTU FC06 open/close and close-all; retries |
 | `relays` | Logical R1–R8 → N4D8B08 channels 1–8; force-safe; press mutex at write gate |
+| `sensors` | IN1 dough laser read; logical ready after polarity |
 | `actuators` | Named APIs: mixer_on/off, door_open/close, press_fwd/rev/coast, … |
 | `machine_sm` | Pure-ish transitions given events + elapsed time |
 | `machine_task` | Owns queue, tick, calls SM + actuators |
@@ -142,9 +144,10 @@ Centralized timing/config lives in `machine_settings_t` (see Settings spec).
 2. `touch_gt911_init` (brings up I2C + IO_EXTENSION)  
 3. `waveshare_esp32_s3_rgb_lcd_init` + backlight on  
 4. `lvgl_port_init`  
-5. UART RS485 / `n4d8b08_init` + close-all / `relays_force_safe()`
-6. Start `machine_task` with `recovery_unlocked = false`  
-7. `hmi_init` → show Recovery  
+5. UART RS485 / `n4d8b08_init` + close-all + `0x00FD = 0x0000` (unlink inputs)  
+6. `relays_init` → boot **Press REV** for `press_return_duration_ms`, then all safe (working tree; OPEN_DECISIONS D1)  
+7. Start `machine_task` with `recovery_unlocked = false`  
+8. `hmi_init` → show Recovery  
 
 RS485 DE/RE is automatic on the Waveshare SP3485 (ESP TX GPIO16 / RX GPIO15). N4D8B08 FC06 data words use Command<<8|Delay (`0x0100` open, `0x0200` close, `0x0800` close-all).
 

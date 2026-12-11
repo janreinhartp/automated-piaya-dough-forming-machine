@@ -9,7 +9,7 @@ The controller must:
 - Run **Manual** and **Automatic** operating modes.
 - Sequence mixer, mixer door, press chamber, string cutter, conveyor, and flattener.
 - Provide a professional LVGL HMI on the 7-inch RGB touchscreen.
-- Use **time-based** motion control (no process/position sensors in v1).
+- Use **time-based** motion control, with one process input: the dough laser on N4D8B08 IN1, which can end Press Advance early (timer is the maximum).
 - Preserve the working Waveshare board bring-up (LCD, touch, LVGL port, I2C, IO_EXTENSION).
 
 ## Hardware overview
@@ -18,7 +18,8 @@ The controller must:
 |------|------|
 | Waveshare ESP32-S3-Touch-LCD-7B | Main HMI/controller |
 | Onboard IO_EXTENSION @ I2C `0x24` | Board functions (touch reset, backlight, SD CS, USB/CAN mux) |
-| Eletechsup N4D8B08 | 8-relay board over Modbus RTU RS485 (slave 1, 9600 8N1) |
+| Eletechsup N4D8B08 | 8-relay board and 8 NPN inputs over Modbus RTU RS485 (slave 1, 9600 8N1). IN1 = dough laser. |
+| Dough laser | Sensor on N4D8B08 IN1 (type and wiring to be confirmed on the bench; OPEN_DECISIONS D4) |
 | Waveshare RS485 | ESP32 TX GPIO16 / RX GPIO15 transport to N4D8B08 |
 | Pneumatic valves | Mixer door, press (4V220-08), cutter, flattener |
 | ASP330F both ends of press cylinder | Speed control + intended mid-stroke hold aid |
@@ -52,11 +53,11 @@ Machine sequencing runs in a FreeRTOS task independent of LVGL callbacks. The UI
 
 ### Out of scope (v1)
 
-- Process sensors / closed-loop position feedback.
+- Process sensors beyond the IN1 dough laser; closed-loop position feedback.
 - Soft E-stop input to the ESP32 (power is removed from the MCU).
 - Replacing LCD/touch drivers or upgrading LVGL to v9.
-- Additional Modbus slaves or N4D8B08 digital inputs.
-- Full firmware implementation until architecture approval.
+- Additional Modbus slaves, or N4D8B08 inputs IN2–IN8.
+- Production release before bench validation (see IMPLEMENTATION_STATUS.md).
 
 ## Design principles
 

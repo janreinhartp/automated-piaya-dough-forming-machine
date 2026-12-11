@@ -40,8 +40,9 @@ RGB data/control, SDMMC, RS485, TWAI, I2C, and touch INT consume essentially all
 | Purpose | Eight relay outputs for contactor and valve control |
 | Transport | Waveshare ESP32 UART RS485: TX GPIO16, RX GPIO15 |
 | Protocol | Modbus RTU, 9600 8N1 |
-| Slave | ID 1; only RS485 peripheral in v1 |
-| Commands | FC06 channel open/close and close-all |
+| Slave | ID 1 (default; setting `modbus_slave_id`); only RS485 peripheral in v1 |
+| Commands | FC06 channel open/close and close-all; FC03 IN1–IN8 status |
+| Inputs | IN1–IN8 opto NPN; IN1 = dough laser |
 | Direction control | Waveshare SP3485 automatic DE/RE (no GPIO) |
 
 ## Relay channels
@@ -63,6 +64,7 @@ RGB data/control, SDMMC, RS485, TWAI, I2C, and touch INT consume essentially all
 - Mixer/conveyor: use contactors or VFD digital inputs sized for the motor.
 - Solenoids: ensure relay/driver ratings match coil voltage/current and expected cycle rate.
 - Firmware issues the N4D8B08 close-all command during initialization before machine control starts.
+- Coil polarity of each channel (which contact state energises the load) is **unverified**. Meter it before wiring any load (OPEN_DECISIONS D3).
 - Confirm whether the installed N4D8B08 is supplied at 12 V or 24 V as part of electrical integration.
 
 ## Pneumatic valves
@@ -98,6 +100,7 @@ ESP32-S3
   │   └── IO_EXTENSION @ 0x24 → board backlight / TP_RST / SD / mux
   └── RS485 TX GPIO16 / RX GPIO15
       └── N4D8B08 slave 1 → relay channels 1..8 → contactors / valves
+                         → inputs IN1 (dough laser) — FC03 read
 ```
 
 Hardwired E-stop removes power from machine loads **and** the HMI/ESP32 supply path used in this design.
