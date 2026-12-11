@@ -36,12 +36,12 @@ These came out of reading the code against the docs. Items D1–D3 should be set
 
 | ID | Topic | Current assumption | Risk |
 |----|-------|--------------------|------|
-| M1 | Press mid-hold with **4V220-08 + ASP330F** | Timed pulse then both solenoids OFF holds step (per operator video) | 5/2 detented valve may leave one side pressurized; **creep possible** |
+| M1 | Press mid-hold with **4V230C-08 (closed-centre) + speed controllers on each cylinder port** | Both solenoids OFF = centre, ports blocked; the press should hold mid-stroke | Replaced the 4V220-08 (detented 5/2, creep possible). Speed controller model and whether it locks the cylinder are unconfirmed. Hold, leakage and stroke speed still to be measured on the bench |
 | M2 | Incremental repeatability without sensors | Time + ASP sufficient for product | Dough load variation |
 | M3 | Press reset | Press REV pulse at boot and at every Start Auto (2026-12-01 spec); no reset at end of batch | End-of-batch reset still not automated |
 | M4 | Door/cutter/flattener spring return times | Settings mins | Tune on machine |
 
-**Escalation for M1:** If bench shows unacceptable creep, switch press valve to **5/3 closed-center** (e.g. 4V230C class) and extend HAL with Center/Hold command — architecture otherwise unchanged.
+**M1 status (2026-12-11):** the press valve has been changed to a 4V230C-08 (5/3 closed-centre). Owner confirms it locks in centre when no solenoid is energised. Whether the speed controllers also lock is still unconfirmed. The escalation in the earlier plan is done, and no separate Center/Hold command is needed: both solenoids OFF is the centre position. Speed controllers are fitted on each cylinder port. Their model (the design docs name ASP330F, unverified) and any lock behaviour still need confirming. Still to measure: creep under load and stroke speed.
 
 ## Electrical uncertainties
 
@@ -74,6 +74,8 @@ These came out of reading the code against the docs. Items D1–D3 should be set
 
 | Date | Decision |
 |------|----------|
+| 2026-12-11 | Approved: after press forward stops (dough-ready or timeout), run Press REV for `press_relief_duration_ms` (default 0 ms, max 2000 ms) before the hold, every forming cycle. 0 skips the pulse. Schema v5 migrates a v4 blob and keeps existing values, with the new field at 0. Relief does not run on the boot or Start Auto press return. The duration is not yet tuned on the machine. |
+| 2026-12-11 | Press valve changed from 4V220-08 (detented 5/2) to 4V230C-08 (5/3 closed-centre). Speed controllers on each cylinder port (model to confirm). Hold relies on the centre position; creep and stroke speed to be measured (M1). |
 | 2026-12-11 | Docs brought in line with the working tree. Open items D1–D8 recorded. No code changed. |
 | 2026-12-05 | Approved (approach 1): dough laser on N4D8B08 IN1 ends Press Advance early; timer is the maximum; `0x00FD = 0x0000` at init so IN1 does not drive R1. Working tree, not committed. |
 | 2026-12-01 | Approved: boot press return (`press_return_duration_ms`, default 2000 ms); press return at each Start Auto; mixer kept running during door opening and dough transfer, stopped at door closing. Working tree, not committed. **See D1.** |

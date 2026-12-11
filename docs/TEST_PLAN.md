@@ -72,7 +72,7 @@ Use shortened timings for lab dry-runs without dough.
 
 | Test | Pass criteria |
 |------|---------------|
-| Timed advance + ASP | Measure creep after pulse under expected load |
+| Timed advance (speed controllers on each cylinder port) | Measure creep and stroke speed after pulse under expected load |
 | Multi-step accumulation | Steps remain usable for product size |
 | Reverse reset | Manual REV returns press safely |
 | Fail open documentation | If creep unacceptable → OPEN_DECISIONS escalation (valve change) |

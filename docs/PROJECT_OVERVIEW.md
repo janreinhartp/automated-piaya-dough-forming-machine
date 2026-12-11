@@ -21,8 +21,8 @@ The controller must:
 | Eletechsup N4D8B08 | 8-relay board and 8 NPN inputs over Modbus RTU RS485 (slave 1, 9600 8N1). IN1 = dough laser. |
 | Dough laser | Sensor on N4D8B08 IN1 (type and wiring to be confirmed on the bench; OPEN_DECISIONS D4) |
 | Waveshare RS485 | ESP32 TX GPIO16 / RX GPIO15 transport to N4D8B08 |
-| Pneumatic valves | Mixer door, press (4V220-08), cutter, flattener |
-| ASP330F both ends of press cylinder | Speed control + intended mid-stroke hold aid |
+| Pneumatic valves | Mixer door, press (4V230C-08, closed-centre, replaced 4V220-08), cutter, flattener |
+| Speed controllers on press cylinder ports | Fitted at the end of each cylinder input (owner, 2026-12-11). Model to confirm (ASP330F named in the design docs, unverified) |
 | Motors | Mixer and conveyor via appropriately rated contactors/VFD interfaces |
 
 Emergency stop is a **hardwired** circuit that removes power from the entire machine, **including the ESP32**. Recovery after restore is a mandatory HMI gate (no auto-resume).

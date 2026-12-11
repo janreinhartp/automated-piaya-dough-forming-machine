@@ -5,7 +5,7 @@ What the firmware actually does, checked against the source on 2026-12-11. Each 
 - Repo: `automated-piaya-dough-forming-machine`, branch `main`
 - Last commit: `6e3e423` (2026-11-26, "Update relay channel map and split settings keypad layout.")
 - Working tree: **uncommitted**. 24 tracked files modified (including `main/CMakeLists.txt`, which adds `sensors.c`), `main/machine/sensors.c/.h` untracked, and two approved specs untracked (5 untracked files in total).
-- Build: **not run**. `sdkconfig` was generated with ESP-IDF 5.4.3 (committed). The `build/` folder is an older output.
+- Build: **passes** with ESP-IDF 5.4.3 (2026-12-11, `idf.py build` run from PowerShell; Git Bash refuses to run `idf.py`). Binary 0x182e50 bytes, 81% of the app partition free. Not flashed.
 - Bench: **nothing verified on the machine.** No flash, no relay wiring check, no laser test is recorded.
 - Tests: **no host or on-target test programs** exist in the repo.
 
@@ -50,6 +50,8 @@ These are the approved 2026-12-01 and 2026-12-05 changes, plus the input-link fi
 | `dough_ready` status on Auto and Manual screens | `machine_task.c`, `scr_auto_run.c`, `scr_manual.c` | 2026-12-05 | Implemented |
 | `0x00FD` set to `0x0000` at init, so IN1 cannot drive R1 | `n4d8b08.c` `n4d8b08_init()` | 2026-12-05 | Implemented as **write only** (D6) |
 | Settings schema v4 | `settings.c` | — | Implemented. HEAD is v2; old blobs load defaults |
+| Press relief: Press REV for `press_relief_duration_ms` after the forward stroke, before the hold (`MACHINE_PRESS_RELIEF`). Default 0 (off), max 2000 ms | `machine_sm.c`, `settings.c/.h`, `scr_settings.c` | 2026-12-11 plan | Implemented by piaya-grok; build passes; not bench-tested. Relief runs on both forward exits |
+| Settings schema v5 with v4→v5 migration (copies all v4 values, relief = 0) | `settings.c` | 2026-12-11 plan | Implemented. A board last flashed with v2 or v3 gets defaults, not migrated values |
 
 ## 3. Not implemented, or not verified
 
@@ -66,7 +68,7 @@ These are the approved 2026-12-01 and 2026-12-05 changes, plus the input-link fi
 | Host or on-target tests | **None in repo** | `TEST_PLAN.md` |
 | Contactor or VFD wiring for R6 conveyor and R7 mixer | Not designed in this repo | H5 |
 | Valve coil voltage; N4D8B08 supply voltage | Unconfirmed | H2, H4 |
-| Press hold on 4V220-08 with ASP330F (creep) | Not measured | M1 |
+| Press hold on 4V230C-08 (closed-centre) with speed controllers (creep, stroke speed) | Valve changed; speed controller model to confirm; hold and creep not measured | M1 |
 | Board label confirmed on the bench | Panel config is 1024 × 600 (a 7-inch panel); physical board not checked | D7 |
 
 ## 4. Next steps (need owner decisions first)

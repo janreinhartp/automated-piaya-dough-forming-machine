@@ -72,15 +72,17 @@ RGB data/control, SDMMC, RS485, TWAI, I2C, and touch INT consume essentially all
 | Function | Valve | Notes |
 |----------|-------|-------|
 | Mixer door | 4V210-08 (single solenoid) | Spring return; de-energize → retract |
-| Press chamber | **4V220-08** (double solenoid) | Mutual exclusion R3/R4; detented 5/2 |
+| Press chamber | **4V230C-08** (5-way, 3-position, closed-centre, double solenoid). Replaces the 4V220-08 (detented 5/2) | Mutual exclusion R3/R4; both solenoids off = centre, ports blocked |
 | String cutter | 4V210-08 | Spring return |
 | Flattener | 4V210-08 | Spring return |
 
 ### Press cylinder accessories
 
-- **ASP330F** (or ASP330F-01-06S class) on **both** cylinder ports: speed control + pilot-check style locking aid.
+- **Speed controllers on both cylinder ports** (owner, 2026-12-11): one fitted at the end of each cylinder input. The model is **to be confirmed** (the design docs name ASP330F; that is unverified). No datasheet is in the repo, so their check-valve or lock behaviour is not verified.
 - Incremental advance: timed **Forward** pulse (R3), then both solenoids OFF; do not reverse each cycle.
-- **Bench validation required:** confirm mid-stroke hold under real load. Theory note: 4V220 is 5/2 detented (no closed center); hold depends on the as-built pneumatic behavior observed on the machine.
+- **Closed-centre valve (4V230C-08):** owner confirms (2026-12-11) the valve locks in centre when no solenoid is energised. The press ports are then blocked, so the cylinder holds mid-stroke. Creep is mainly leakage. **Bench validation still required** under real load (OPEN_DECISIONS M1).
+- With speed controllers fitted, stroke speed is set by them. Whether they also lock the cylinder during the hold is unverified, so the hold still depends on the closed-centre valve, seal leakage and air compressibility. Retune the timed pulses (press advance, press relief) on the machine.
+- Confirm on the nameplate: coil voltage and port size. No datasheet for the 4V230C-08 is in the knowledge base yet.
 
 ## Motors
 
