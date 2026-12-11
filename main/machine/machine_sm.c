@@ -38,6 +38,7 @@ const char *machine_sm_step_name(machine_state_t state)
     case MACHINE_DOUGH_TRANSFER: return "Dough Transfer";
     case MACHINE_DOOR_CLOSING: return "Door Closing";
     case MACHINE_PRESS_ADVANCING: return "Press Advancing";
+    case MACHINE_PRESS_RELIEF: return "Press Relief";
     case MACHINE_PRESS_HOLDING: return "Press Holding";
     case MACHINE_CUTTER_EXTENDING: return "Cutter Extending";
     case MACHINE_CUTTER_RETRACTING: return "Cutter Retracting";
@@ -105,6 +106,14 @@ esp_err_t machine_sm_apply_outputs(const machine_sm_t *sm)
         ACC(actuators_mixer(false));
         ACC(actuators_door_extend(false));
         ACC(actuators_press_forward(true));
+        ACC(actuators_cutter_extend(false));
+        ACC(actuators_conveyor(false));
+        ACC(actuators_flattener_extend(false));
+        break;
+    case MACHINE_PRESS_RELIEF:
+        ACC(actuators_mixer(false));
+        ACC(actuators_door_extend(false));
+        ACC(actuators_press_reverse(true));
         ACC(actuators_cutter_extend(false));
         ACC(actuators_conveyor(false));
         ACC(actuators_flattener_extend(false));
@@ -254,6 +263,16 @@ static void enter(machine_sm_t *sm, machine_state_t next, uint32_t now_ms, uint3
     (void)apply_or_fault(sm);
 }
 
+/* Relief is skipped when the setting is 0, so that path matches the previous sequence. */
+static void enter_after_press_advance(machine_sm_t *sm, uint32_t now_ms)
+{
+    if (sm->run_cfg.press_relief_duration_ms > 0u) {
+        enter(sm, MACHINE_PRESS_RELIEF, now_ms, sm->run_cfg.press_relief_duration_ms);
+    } else {
+        enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
+    }
+}
+
 bool machine_sm_tick(machine_sm_t *sm, uint32_t now_ms)
 {
     if (!sm->auto_active || sm->state == MACHINE_PAUSED || sm->state == MACHINE_FAULT ||
@@ -290,12 +309,12 @@ bool machine_sm_tick(machine_sm_t *sm, uint32_t now_ms)
             ready = false;
         } else if (ready) {
             ESP_LOGI(TAG, "IN1 dough ready — ending press advance early");
-            enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
+            enter_after_press_advance(sm, now_ms);
             return true;
         }
         if (deadline_reached(sm, now_ms)) {
             ESP_LOGI(TAG, "press advance timeout (sensor not ready)");
-            enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
+            enter_after_press_advance(sm, now_ms);
             return true;
         }
         return false;
@@ -323,6 +342,9 @@ bool machine_sm_tick(machine_sm_t *sm, uint32_t now_ms)
         break;
     case MACHINE_DOOR_CLOSING:
         enter(sm, MACHINE_PRESS_ADVANCING, now_ms, sm->run_cfg.press_advancement_duration_ms);
+        break;
+    case MACHINE_PRESS_RELIEF:
+        enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
         break;
     case MACHINE_PRESS_HOLDING:
         enter(sm, MACHINE_CUTTER_EXTENDING, now_ms, sm->run_cfg.cutter_extend_duration_ms);

@@ -29,6 +29,7 @@ typedef enum {
     MACHINE_DOUGH_TRANSFER,
     MACHINE_DOOR_CLOSING,
     MACHINE_PRESS_ADVANCING,
+    MACHINE_PRESS_RELIEF, /* forming cycle: timed Press REV before the hold */
     MACHINE_PRESS_HOLDING,
     MACHINE_CUTTER_EXTENDING,
     MACHINE_CUTTER_RETRACTING,
@@ -84,6 +85,7 @@ typedef struct {
     uint32_t door_close_duration_ms;
     uint32_t dough_transfer_duration_ms;
     uint32_t press_advancement_duration_ms;
+    uint32_t press_relief_duration_ms; /* Press REV after forward; 0 skips it */
     uint32_t press_hold_duration_ms;
     uint32_t press_return_duration_ms; /* boot Press REV home pulse */
     uint32_t cutter_extend_duration_ms;

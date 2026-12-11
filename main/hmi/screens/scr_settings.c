@@ -48,7 +48,7 @@ typedef struct {
     bool as_seconds;
 } field_bind_t;
 
-static field_bind_t s_binds[14];
+static field_bind_t s_binds[15];
 static int s_bind_count;
 
 static void format_field(char *buf, size_t n, uint32_t value, bool as_seconds)
@@ -201,22 +201,24 @@ void hmi_show_settings(void)
               SETTINGS_TRANSFER_MAX_MS);
     add_field(s_list, 300, "Press advance (s)", &s_edit.press_advancement_duration_ms, true,
               SETTINGS_PRESS_ADV_MAX_MS);
-    add_field(s_list, 372, "Press hold (s)", &s_edit.press_hold_duration_ms, true,
+    add_field(s_list, 372, "Press relief (s)", &s_edit.press_relief_duration_ms, true,
+              SETTINGS_PRESS_RELIEF_MAX_MS);
+    add_field(s_list, 444, "Press hold (s)", &s_edit.press_hold_duration_ms, true,
               SETTINGS_PRESS_HOLD_MAX_MS);
-    add_field(s_list, 444, "Press return (s)", &s_edit.press_return_duration_ms, true,
+    add_field(s_list, 516, "Press return (s)", &s_edit.press_return_duration_ms, true,
               SETTINGS_PRESS_RETURN_MAX_MS);
-    add_field(s_list, 516, "Cutter extend (s)", &s_edit.cutter_extend_duration_ms, true,
+    add_field(s_list, 588, "Cutter extend (s)", &s_edit.cutter_extend_duration_ms, true,
               SETTINGS_CUTTER_EXT_MAX_MS);
-    add_field(s_list, 588, "Cutter return (s)", &s_edit.cutter_return_duration_ms, true,
+    add_field(s_list, 660, "Cutter return (s)", &s_edit.cutter_return_duration_ms, true,
               SETTINGS_CUTTER_RET_MAX_MS);
-    add_field(s_list, 660, "Conveyor (s)", &s_edit.conveyor_duration_ms, true,
+    add_field(s_list, 732, "Conveyor (s)", &s_edit.conveyor_duration_ms, true,
               SETTINGS_CONVEYOR_MAX_MS);
-    add_field(s_list, 732, "Flattener extend (s)", &s_edit.flattener_extend_duration_ms, true,
+    add_field(s_list, 804, "Flattener extend (s)", &s_edit.flattener_extend_duration_ms, true,
               SETTINGS_FLAT_EXT_MAX_MS);
-    add_field(s_list, 804, "Flattener return (s)", &s_edit.flattener_return_duration_ms, true,
+    add_field(s_list, 876, "Flattener return (s)", &s_edit.flattener_return_duration_ms, true,
               SETTINGS_FLAT_RET_MAX_MS);
-    add_field(s_list, 876, "Target qty", &s_edit.target_quantity, false, SETTINGS_TARGET_QTY_MAX);
-    add_field(s_list, 948, "Dough sensor ON=ready (1/0)", &s_edit.dough_sensor_active_high, false, 1);
+    add_field(s_list, 948, "Target qty", &s_edit.target_quantity, false, SETTINGS_TARGET_QTY_MAX);
+    add_field(s_list, 1020, "Dough sensor ON=ready (1/0)", &s_edit.dough_sensor_active_high, false, 1);
 
     lv_obj_t *save = hmi_make_btn_sized(scr, "Save", HMI_COLOR_RUN, 200, 48, HMI_COLOR_TEXT);
     lv_obj_set_pos(save, 16, 468);

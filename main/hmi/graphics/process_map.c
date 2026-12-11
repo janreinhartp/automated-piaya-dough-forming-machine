@@ -24,6 +24,7 @@ static int station_rank(machine_state_t state)
         return 1;
     case MACHINE_PRESS_RETURNING:
     case MACHINE_PRESS_ADVANCING:
+    case MACHINE_PRESS_RELIEF:
     case MACHINE_PRESS_HOLDING:
         return 2;
     case MACHINE_CUTTER_EXTENDING:
