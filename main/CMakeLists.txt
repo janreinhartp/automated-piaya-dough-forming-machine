@@ -2,6 +2,7 @@ set(srcs
     "main.c"
     "machine/relays.c"
     "machine/actuators.c"
+    "machine/sensors.c"
     "machine/settings.c"
     "machine/history.c"
     "machine/safety.c"

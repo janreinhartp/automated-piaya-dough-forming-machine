@@ -7,6 +7,7 @@
 #include "lvgl_port.h"
 #include "i2c.h"
 #include "hmi_init.h"
+#include "actuators.h"
 #include "machine_task.h"
 #include "relays.h"
 #include "settings.h"
@@ -16,6 +17,8 @@
 #include "esp_log.h"
 #include "esp_err.h"
 #include "nvs_flash.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 static const char *TAG = "main";
 
@@ -50,6 +53,19 @@ void app_main(void)
     if (io_err != ESP_OK) {
         ESP_LOGE(TAG, "N4D8B08/relay init failed (%s) — HMI will run; outputs may be unavailable",
                  esp_err_to_name(io_err));
+    } else {
+        /* Home press on power-up: timed REV, then all outputs safe. */
+        ESP_LOGI(TAG, "boot: press return for %u ms", (unsigned)cfg.press_return_duration_ms);
+        esp_err_t rev_err = actuators_press_reverse(true);
+        if (rev_err == ESP_OK) {
+            vTaskDelay(pdMS_TO_TICKS(cfg.press_return_duration_ms));
+        } else {
+            ESP_LOGE(TAG, "boot press return failed to start (%s)", esp_err_to_name(rev_err));
+        }
+        esp_err_t safe_err = actuators_all_safe();
+        if (safe_err != ESP_OK) {
+            ESP_LOGE(TAG, "boot press return safe-off failed (%s)", esp_err_to_name(safe_err));
+        }
     }
 
     ESP_ERROR_CHECK(machine_task_start());

@@ -16,6 +16,7 @@ typedef struct {
 
 static machine_cmd_id_t s_pending_cmd;
 static lv_obj_t *s_cmd_labels[6];
+static lv_obj_t *s_dough_lbl;
 static lv_timer_t *s_refresh;
 
 static void mbox_event(lv_event_t *e)
@@ -126,6 +127,11 @@ static void refresh_cmd(lv_timer_t *t)
                                        on[i] ? HMI_COLOR_ACCENT : HMI_COLOR_MUTED, 0);
         }
     }
+    if (s_dough_lbl) {
+        lv_label_set_text(s_dough_lbl, st.dough_ready ? "IN1 DOUGH: READY" : "IN1 DOUGH: ---");
+        lv_obj_set_style_text_color(s_dough_lbl,
+                                    st.dough_ready ? HMI_COLOR_OK : HMI_COLOR_MUTED, 0);
+    }
 }
 
 void hmi_show_manual(void)
@@ -207,9 +213,12 @@ void hmi_show_manual(void)
     lv_obj_set_pos(iot, 332, 424);
     lv_obj_add_event_cb(iot, on_action, LV_EVENT_CLICKED, &ACT_IO);
 
+    s_dough_lbl = hmi_make_label(scr, "IN1 DOUGH: ---", HMI_COLOR_MUTED, &lv_font_montserrat_14);
+    lv_obj_set_pos(s_dough_lbl, 656, 424);
+
     hmi_make_label(scr, "Motion confirmations required for OPEN, FWD, REV and EXT.",
                    HMI_COLOR_MUTED, &lv_font_montserrat_12);
-    lv_obj_set_pos(lv_obj_get_child(scr, lv_obj_get_child_cnt(scr) - 1), 656, 440);
+    lv_obj_set_pos(lv_obj_get_child(scr, lv_obj_get_child_cnt(scr) - 1), 656, 452);
 
     hmi_make_nav_bar(scr, HMI_NAV_MANUAL);
     refresh_cmd(NULL);

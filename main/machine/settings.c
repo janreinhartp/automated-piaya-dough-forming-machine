@@ -10,7 +10,7 @@
 static const char *TAG = "settings";
 static const char *NVS_NS = "piaya_cfg";
 static const uint32_t MAGIC = 0x50494159; /* PIAY */
-static const uint16_t VERSION = 2;
+static const uint16_t VERSION = 4;
 
 static machine_settings_t s_cfg;
 static SemaphoreHandle_t s_mutex;
@@ -24,12 +24,14 @@ void settings_get_defaults(machine_settings_t *out)
     out->dough_transfer_duration_ms = 2000;
     out->press_advancement_duration_ms = 500;
     out->press_hold_duration_ms = 500;
+    out->press_return_duration_ms = 2000;
     out->cutter_extend_duration_ms = 800;
     out->cutter_return_duration_ms = 800;
     out->conveyor_duration_ms = 2000;
     out->flattener_extend_duration_ms = 1000;
     out->flattener_return_duration_ms = 1000;
     out->target_quantity = 50;
+    out->dough_sensor_active_high = 1;
     out->modbus_slave_id = 1;
     out->modbus_baud = 9600;
 }
@@ -39,18 +41,26 @@ bool settings_validate(const machine_settings_t *in)
     if (in == NULL) {
         return false;
     }
-    if (in->mixing_duration_ms < 1000 || in->mixing_duration_ms > 3600000) return false;
-    if (in->door_open_duration_ms < 200 || in->door_open_duration_ms > 60000) return false;
-    if (in->door_close_duration_ms < 200 || in->door_close_duration_ms > 60000) return false;
-    if (in->dough_transfer_duration_ms > 60000) return false;
-    if (in->press_advancement_duration_ms < 50 || in->press_advancement_duration_ms > 10000) return false;
-    if (in->press_hold_duration_ms > 30000) return false;
-    if (in->cutter_extend_duration_ms < 50 || in->cutter_extend_duration_ms > 30000) return false;
-    if (in->cutter_return_duration_ms < 50 || in->cutter_return_duration_ms > 30000) return false;
-    if (in->conveyor_duration_ms < 100 || in->conveyor_duration_ms > 120000) return false;
-    if (in->flattener_extend_duration_ms < 50 || in->flattener_extend_duration_ms > 30000) return false;
-    if (in->flattener_return_duration_ms < 50 || in->flattener_return_duration_ms > 30000) return false;
-    if (in->target_quantity < 1 || in->target_quantity > 100000) return false;
+    if (in->mixing_duration_ms < 1000 || in->mixing_duration_ms > SETTINGS_MIX_MAX_MS) return false;
+    if (in->door_open_duration_ms < 200 || in->door_open_duration_ms > SETTINGS_DOOR_OPEN_MAX_MS) return false;
+    if (in->door_close_duration_ms < 200 || in->door_close_duration_ms > SETTINGS_DOOR_CLOSE_MAX_MS) return false;
+    if (in->dough_transfer_duration_ms > SETTINGS_TRANSFER_MAX_MS) return false;
+    if (in->press_advancement_duration_ms < 50 ||
+        in->press_advancement_duration_ms > SETTINGS_PRESS_ADV_MAX_MS) return false;
+    if (in->press_hold_duration_ms > SETTINGS_PRESS_HOLD_MAX_MS) return false;
+    if (in->press_return_duration_ms < 50 ||
+        in->press_return_duration_ms > SETTINGS_PRESS_RETURN_MAX_MS) return false;
+    if (in->cutter_extend_duration_ms < 50 ||
+        in->cutter_extend_duration_ms > SETTINGS_CUTTER_EXT_MAX_MS) return false;
+    if (in->cutter_return_duration_ms < 50 ||
+        in->cutter_return_duration_ms > SETTINGS_CUTTER_RET_MAX_MS) return false;
+    if (in->conveyor_duration_ms < 100 || in->conveyor_duration_ms > SETTINGS_CONVEYOR_MAX_MS) return false;
+    if (in->flattener_extend_duration_ms < 50 ||
+        in->flattener_extend_duration_ms > SETTINGS_FLAT_EXT_MAX_MS) return false;
+    if (in->flattener_return_duration_ms < 50 ||
+        in->flattener_return_duration_ms > SETTINGS_FLAT_RET_MAX_MS) return false;
+    if (in->target_quantity < 1 || in->target_quantity > SETTINGS_TARGET_QTY_MAX) return false;
+    if (in->dough_sensor_active_high > 1) return false;
     if (in->modbus_slave_id < 1 || in->modbus_slave_id > 47) return false;
     if (in->modbus_baud != 2400 && in->modbus_baud != 4800 &&
         in->modbus_baud != 9600 && in->modbus_baud != 19200) return false;

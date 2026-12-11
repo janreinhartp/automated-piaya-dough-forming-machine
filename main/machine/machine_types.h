@@ -22,6 +22,7 @@ typedef enum {
 
 typedef enum {
     MACHINE_IDLE = 0,
+    MACHINE_PRESS_RETURNING, /* batch/boot home: Press REV */
     MACHINE_MIXING,
     MACHINE_MIXING_COMPLETE,
     MACHINE_DOOR_OPENING,
@@ -84,12 +85,14 @@ typedef struct {
     uint32_t dough_transfer_duration_ms;
     uint32_t press_advancement_duration_ms;
     uint32_t press_hold_duration_ms;
+    uint32_t press_return_duration_ms; /* boot Press REV home pulse */
     uint32_t cutter_extend_duration_ms;
     uint32_t cutter_return_duration_ms;
     uint32_t conveyor_duration_ms;
     uint32_t flattener_extend_duration_ms;
     uint32_t flattener_return_duration_ms;
     uint32_t target_quantity;
+    uint32_t dough_sensor_active_high; /* 1: IN1 ON = dough ready; 0: inverted */
     uint8_t modbus_slave_id;
     uint32_t modbus_baud;
 } machine_settings_t;
@@ -104,6 +107,7 @@ typedef struct {
     uint32_t current_qty;
     uint32_t remaining_ms;
     uint8_t commanded_outputs; /* bit0=R1 ... bit7=R8, 1=ON logical */
+    bool dough_ready;          /* last laser logical ready (IN1 + polarity) */
     machine_fault_t fault;
     const char *step_name;
 } machine_status_t;

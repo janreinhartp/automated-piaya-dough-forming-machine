@@ -12,6 +12,7 @@ static lv_obj_t *s_state;
 static lv_obj_t *s_qty;
 static lv_obj_t *s_cycle;
 static lv_obj_t *s_alarm;
+static lv_obj_t *s_dough;
 static lv_obj_t *s_drawing;
 static lv_obj_t *s_cmd_labels[6];
 static lv_obj_t *s_clear_btn;
@@ -80,6 +81,10 @@ static void refresh(lv_timer_t *t)
         lv_label_set_text(s_alarm, "None");
         lv_obj_set_style_text_color(s_alarm, HMI_COLOR_OK, 0);
         lv_obj_add_flag(s_clear_btn, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (s_dough) {
+        lv_label_set_text(s_dough, st.dough_ready ? "IN1 READY" : "IN1 ---");
+        lv_obj_set_style_text_color(s_dough, st.dough_ready ? HMI_COLOR_OK : HMI_COLOR_MUTED, 0);
     }
 
     uint8_t m = st.commanded_outputs;
@@ -171,6 +176,8 @@ void hmi_show_auto_run(void)
     lv_obj_set_pos(lv_obj_get_child(cmds, 0), 16, 16);
     hmi_make_label(cmds, "Commanded relays only", HMI_COLOR_MUTED, &lv_font_montserrat_12);
     lv_obj_set_pos(lv_obj_get_child(cmds, 1), 16, 36);
+    s_dough = hmi_make_label(cmds, "IN1 ---", HMI_COLOR_MUTED, &lv_font_montserrat_12);
+    lv_obj_set_pos(s_dough, 150, 36);
 
     static const char *rows[] = {
         "Mixer", "Door", "Press", "Cutter", "Conveyor", "Flattener"

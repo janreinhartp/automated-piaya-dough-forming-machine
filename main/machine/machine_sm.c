@@ -1,6 +1,7 @@
 #include "machine_sm.h"
 #include "actuators.h"
 #include "history.h"
+#include "sensors.h"
 #include "settings.h"
 
 #include "esp_err.h"
@@ -30,6 +31,7 @@ const char *machine_sm_step_name(machine_state_t state)
 {
     switch (state) {
     case MACHINE_IDLE: return "Idle";
+    case MACHINE_PRESS_RETURNING: return "Press Returning";
     case MACHINE_MIXING: return "Mixing";
     case MACHINE_MIXING_COMPLETE: return "Mix Complete";
     case MACHINE_DOOR_OPENING: return "Door Opening";
@@ -64,6 +66,14 @@ esp_err_t machine_sm_apply_outputs(const machine_sm_t *sm)
 {
     esp_err_t rc = ESP_OK;
     switch (sm->state) {
+    case MACHINE_PRESS_RETURNING:
+        ACC(actuators_mixer(false));
+        ACC(actuators_door_extend(false));
+        ACC(actuators_press_reverse(true));
+        ACC(actuators_cutter_extend(false));
+        ACC(actuators_conveyor(false));
+        ACC(actuators_flattener_extend(false));
+        break;
     case MACHINE_MIXING:
         ACC(actuators_mixer(true));
         ACC(actuators_door_extend(false));
@@ -74,7 +84,8 @@ esp_err_t machine_sm_apply_outputs(const machine_sm_t *sm)
         break;
     case MACHINE_DOOR_OPENING:
     case MACHINE_DOUGH_TRANSFER:
-        ACC(actuators_mixer(false));
+        /* Keep mixer running so dough continues to feed while the door is open. */
+        ACC(actuators_mixer(true));
         ACC(actuators_door_extend(true));
         ACC(actuators_press_coast());
         ACC(actuators_cutter_extend(false));
@@ -185,8 +196,9 @@ bool machine_sm_start_auto(machine_sm_t *sm, const machine_settings_t *cfg, uint
     sm->auto_active = true;
     sm->fault = FAULT_NONE;
     sm->run_start_ms = now_ms;
-    sm->state = MACHINE_MIXING;
-    arm_deadline(sm, now_ms, sm->run_cfg.mixing_duration_ms);
+    /* Home press before mix so each batch starts from a known press position. */
+    sm->state = MACHINE_PRESS_RETURNING;
+    arm_deadline(sm, now_ms, sm->run_cfg.press_return_duration_ms);
     /* On I/O failure this enters FAULT_IO_COMM; start request itself was valid. */
     (void)apply_or_fault(sm);
     return true;
@@ -263,11 +275,40 @@ bool machine_sm_tick(machine_sm_t *sm, uint32_t now_ms)
         return true;
     }
 
+    /* Laser ends press advance early; timer remains a safety maximum.
+     * Sensor Modbus errors do not FAULT the batch — fall through to timeout. */
+    if (sm->state == MACHINE_PRESS_ADVANCING) {
+        bool ready = false;
+        esp_err_t sens_err = sensors_dough_ready(&ready, sm->run_cfg.dough_sensor_active_high);
+        if (sens_err != ESP_OK) {
+            static uint32_t s_last_in1_warn_ms;
+            if ((now_ms - s_last_in1_warn_ms) >= 1000u) {
+                s_last_in1_warn_ms = now_ms;
+                ESP_LOGW(TAG, "IN1 read failed (%s) — using press-advance timeout",
+                         esp_err_to_name(sens_err));
+            }
+            ready = false;
+        } else if (ready) {
+            ESP_LOGI(TAG, "IN1 dough ready — ending press advance early");
+            enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
+            return true;
+        }
+        if (deadline_reached(sm, now_ms)) {
+            ESP_LOGI(TAG, "press advance timeout (sensor not ready)");
+            enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
+            return true;
+        }
+        return false;
+    }
+
     if (!deadline_reached(sm, now_ms)) {
         return false;
     }
 
     switch (sm->state) {
+    case MACHINE_PRESS_RETURNING:
+        enter(sm, MACHINE_MIXING, now_ms, sm->run_cfg.mixing_duration_ms);
+        break;
     case MACHINE_MIXING:
         enter(sm, MACHINE_MIXING_COMPLETE, now_ms, 50);
         break;
@@ -282,9 +323,6 @@ bool machine_sm_tick(machine_sm_t *sm, uint32_t now_ms)
         break;
     case MACHINE_DOOR_CLOSING:
         enter(sm, MACHINE_PRESS_ADVANCING, now_ms, sm->run_cfg.press_advancement_duration_ms);
-        break;
-    case MACHINE_PRESS_ADVANCING:
-        enter(sm, MACHINE_PRESS_HOLDING, now_ms, sm->run_cfg.press_hold_duration_ms);
         break;
     case MACHINE_PRESS_HOLDING:
         enter(sm, MACHINE_CUTTER_EXTENDING, now_ms, sm->run_cfg.cutter_extend_duration_ms);

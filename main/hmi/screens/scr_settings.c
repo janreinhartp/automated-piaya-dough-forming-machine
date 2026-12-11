@@ -48,7 +48,7 @@ typedef struct {
     bool as_seconds;
 } field_bind_t;
 
-static field_bind_t s_binds[12];
+static field_bind_t s_binds[14];
 static int s_bind_count;
 
 static void format_field(char *buf, size_t n, uint32_t value, bool as_seconds)
@@ -74,9 +74,15 @@ static void ta_focus_cb(lv_event_t *e)
 }
 
 static void add_field(lv_obj_t *parent, lv_coord_t y, const char *name,
-                      uint32_t *field, bool as_seconds)
+                      uint32_t *field, bool as_seconds, uint32_t max_value)
 {
-    lv_obj_t *lab = hmi_make_label(parent, name, HMI_COLOR_SOFT, &lv_font_montserrat_12);
+    char label[64];
+    if (as_seconds) {
+        snprintf(label, sizeof(label), "%s  max %u s", name, (unsigned)(max_value / 1000u));
+    } else {
+        snprintf(label, sizeof(label), "%s  max %u", name, (unsigned)max_value);
+    }
+    lv_obj_t *lab = hmi_make_label(parent, label, HMI_COLOR_SOFT, &lv_font_montserrat_12);
     lv_obj_set_pos(lab, 16, y);
 
     lv_obj_t *ta = lv_textarea_create(parent);
@@ -84,7 +90,7 @@ static void add_field(lv_obj_t *parent, lv_coord_t y, const char *name,
     lv_obj_set_pos(ta, 16, y + 22);
     lv_textarea_set_one_line(ta, true);
     lv_textarea_set_accepted_chars(ta, as_seconds ? "0123456789." : "0123456789");
-    lv_textarea_set_max_length(ta, 8);
+    lv_textarea_set_max_length(ta, 10);
     lv_obj_set_style_bg_color(ta, HMI_COLOR_FIELD, 0);
     lv_obj_set_style_border_color(ta, HMI_COLOR_FIELD_BD, 0);
     lv_obj_set_style_border_width(ta, 1, 0);
@@ -94,7 +100,7 @@ static void add_field(lv_obj_t *parent, lv_coord_t y, const char *name,
     format_field(buf, sizeof(buf), *field, as_seconds);
     lv_textarea_set_text(ta, buf);
     lv_obj_add_event_cb(ta, ta_focus_cb, LV_EVENT_FOCUSED, NULL);
-    if (s_bind_count < 12) {
+    if (s_bind_count < (int)(sizeof(s_binds) / sizeof(s_binds[0]))) {
         s_binds[s_bind_count].field = field;
         s_binds[s_bind_count].ta = ta;
         s_binds[s_bind_count].as_seconds = as_seconds;
@@ -186,18 +192,31 @@ void hmi_show_settings(void)
     lv_obj_set_scroll_dir(s_list, LV_DIR_VER);
 
     /* Single column so every field stays readable beside the keypad. */
-    add_field(s_list, 12, "Mix (s)", &s_edit.mixing_duration_ms, true);
-    add_field(s_list, 84, "Door open (s)", &s_edit.door_open_duration_ms, true);
-    add_field(s_list, 156, "Door close (s)", &s_edit.door_close_duration_ms, true);
-    add_field(s_list, 228, "Transfer (s)", &s_edit.dough_transfer_duration_ms, true);
-    add_field(s_list, 300, "Press advance (s)", &s_edit.press_advancement_duration_ms, true);
-    add_field(s_list, 372, "Press hold (s)", &s_edit.press_hold_duration_ms, true);
-    add_field(s_list, 444, "Cutter extend (s)", &s_edit.cutter_extend_duration_ms, true);
-    add_field(s_list, 516, "Cutter return (s)", &s_edit.cutter_return_duration_ms, true);
-    add_field(s_list, 588, "Conveyor (s)", &s_edit.conveyor_duration_ms, true);
-    add_field(s_list, 660, "Flattener extend (s)", &s_edit.flattener_extend_duration_ms, true);
-    add_field(s_list, 732, "Flattener return (s)", &s_edit.flattener_return_duration_ms, true);
-    add_field(s_list, 804, "Target qty", &s_edit.target_quantity, false);
+    add_field(s_list, 12, "Mix (s)", &s_edit.mixing_duration_ms, true, SETTINGS_MIX_MAX_MS);
+    add_field(s_list, 84, "Door open (s)", &s_edit.door_open_duration_ms, true,
+              SETTINGS_DOOR_OPEN_MAX_MS);
+    add_field(s_list, 156, "Door close (s)", &s_edit.door_close_duration_ms, true,
+              SETTINGS_DOOR_CLOSE_MAX_MS);
+    add_field(s_list, 228, "Transfer (s)", &s_edit.dough_transfer_duration_ms, true,
+              SETTINGS_TRANSFER_MAX_MS);
+    add_field(s_list, 300, "Press advance (s)", &s_edit.press_advancement_duration_ms, true,
+              SETTINGS_PRESS_ADV_MAX_MS);
+    add_field(s_list, 372, "Press hold (s)", &s_edit.press_hold_duration_ms, true,
+              SETTINGS_PRESS_HOLD_MAX_MS);
+    add_field(s_list, 444, "Press return (s)", &s_edit.press_return_duration_ms, true,
+              SETTINGS_PRESS_RETURN_MAX_MS);
+    add_field(s_list, 516, "Cutter extend (s)", &s_edit.cutter_extend_duration_ms, true,
+              SETTINGS_CUTTER_EXT_MAX_MS);
+    add_field(s_list, 588, "Cutter return (s)", &s_edit.cutter_return_duration_ms, true,
+              SETTINGS_CUTTER_RET_MAX_MS);
+    add_field(s_list, 660, "Conveyor (s)", &s_edit.conveyor_duration_ms, true,
+              SETTINGS_CONVEYOR_MAX_MS);
+    add_field(s_list, 732, "Flattener extend (s)", &s_edit.flattener_extend_duration_ms, true,
+              SETTINGS_FLAT_EXT_MAX_MS);
+    add_field(s_list, 804, "Flattener return (s)", &s_edit.flattener_return_duration_ms, true,
+              SETTINGS_FLAT_RET_MAX_MS);
+    add_field(s_list, 876, "Target qty", &s_edit.target_quantity, false, SETTINGS_TARGET_QTY_MAX);
+    add_field(s_list, 948, "Dough sensor ON=ready (1/0)", &s_edit.dough_sensor_active_high, false, 1);
 
     lv_obj_t *save = hmi_make_btn_sized(scr, "Save", HMI_COLOR_RUN, 200, 48, HMI_COLOR_TEXT);
     lv_obj_set_pos(save, 16, 468);

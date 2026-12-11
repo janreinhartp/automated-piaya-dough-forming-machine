@@ -4,6 +4,7 @@
 #include "machine_sm.h"
 #include "relays.h"
 #include "safety.h"
+#include "sensors.h"
 #include "settings.h"
 
 #include "esp_log.h"
@@ -19,6 +20,8 @@ static QueueHandle_t s_cmd_q;
 static SemaphoreHandle_t s_status_mux;
 static machine_sm_t s_sm;
 static machine_status_t s_status;
+static bool s_dough_ready;
+static uint32_t s_dough_poll_ms;
 
 static uint32_t now_ms(void)
 {
@@ -38,6 +41,18 @@ static void publish_status(void)
     s_status.current_qty = s_sm.current_qty;
     s_status.remaining_ms = (s_sm.step_deadline_ms > now_ms()) ? (s_sm.step_deadline_ms - now_ms()) : 0;
     s_status.commanded_outputs = relays_get_commanded_mask();
+    /* Throttle IN1 reads for HMI; PRESS_ADVANCING polls every tick separately. */
+    uint32_t t = now_ms();
+    if ((t - s_dough_poll_ms) >= 200u) {
+        s_dough_poll_ms = t;
+        machine_settings_t cfg;
+        settings_get(&cfg);
+        bool dough_ready = false;
+        if (sensors_dough_ready(&dough_ready, cfg.dough_sensor_active_high) == ESP_OK) {
+            s_dough_ready = dough_ready;
+        }
+    }
+    s_status.dough_ready = s_dough_ready;
     s_status.fault = s_sm.fault;
     s_status.step_name = machine_sm_step_name(s_sm.state);
     xSemaphoreGive(s_status_mux);
